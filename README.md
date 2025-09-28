@@ -36,6 +36,7 @@ An intelligent dart scoring system based on Next.js and TypeScript, using comput
 - **State Management**: React Hooks
 - **Icons**: Lucide React
 
+
 ### Backend
 - **API**: Next.js API Routes
 - **Database**: Prisma + SQLite
@@ -209,5 +210,4 @@ npm run build
 MIT License
 
 ## Contact
-
-For questions or suggestions, please contact us through GitHub Issues.
+Team
