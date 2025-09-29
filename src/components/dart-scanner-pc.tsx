@@ -83,6 +83,19 @@ export function DartScannerPC({ onDetection, className }: DartScannerPCProps) {
           setLastScanTime(Date.now())
           onDetection?.(convertedDetections)
 
+          // Save capture image locally
+          try {
+            await fetch('/api/captures', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({ imageData }),
+            })
+          } catch (error) {
+            console.error('Failed to save capture:', error)
+          }
+
           // Draw detections on canvas if available
           if (canvasRef.current) {
             const canvas = canvasRef.current
