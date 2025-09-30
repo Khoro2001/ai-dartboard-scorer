@@ -9,14 +9,15 @@ import { WebcamViewer } from './webcam-viewer'
 import { createWebcamService, WebcamService } from '@/lib/webcam-service'
 import { createDartDetectionServicePC, DartDetection } from '@/lib/dart-detection-pc'
 import { useLightweight } from '@/context/lightweight'
-import { Scan, Zap, Target, Clock } from 'lucide-react'
+import { Scan, Zap, Target, Clock, Camera, Download } from 'lucide-react'
 
 interface DartScannerPCProps {
   onDetection?: (detections: DartDetection[]) => void
+  onWebcamStatusChange?: (isActive: boolean) => void
   className?: string
 }
 
-export function DartScannerPC({ onDetection, className }: DartScannerPCProps) {
+export function DartScannerPC({ onDetection, onWebcamStatusChange, className }: DartScannerPCProps) {
   const [isScanning, setIsScanning] = useState(false)
   const [detections, setDetections] = useState<DartDetection[]>([])
   const [isProcessing, setIsProcessing] = useState(false)
@@ -51,11 +52,14 @@ export function DartScannerPC({ onDetection, className }: DartScannerPCProps) {
 
   const handleServiceReady = (service: WebcamService & { startAutoCapture: (intervalMs: number) => void; stopAutoCapture: () => void }) => {
     webcamServiceRef.current = service
-    
+
     // Update detection service with webcam service
     if (detectionServiceRef.current) {
       detectionServiceRef.current.webcamService = service
     }
+
+    // Notify parent about webcam readiness
+    onWebcamStatusChange?.(true)
   }
 
   const handleCapture = async (imageData: string) => {
@@ -191,9 +195,10 @@ export function DartScannerPC({ onDetection, className }: DartScannerPCProps) {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {/* Webcam Feed */}
             <div>
-              <WebcamViewer 
+              <WebcamViewer
                 onCapture={isScanning ? handleCapture : undefined}
                 onServiceReady={handleServiceReady}
+                onWebcamStatusChange={onWebcamStatusChange}
                 className="w-full"
               />
             </div>
@@ -251,19 +256,17 @@ export function DartScannerPC({ onDetection, className }: DartScannerPCProps) {
                 <CardContent className="space-y-4">
                   <div className="flex gap-2">
                     {!isScanning ? (
-                      <Button 
-                        onClick={handleStartScanning} 
-                        className="flex-1"
+                      <Button
+                        onClick={handleStartScanning}
                         disabled={isProcessing}
                       >
                         <Scan className="h-4 w-4 mr-2" />
                         Start Scanning
                       </Button>
                     ) : (
-                      <Button 
-                        onClick={handleStopScanning} 
+                      <Button
+                        onClick={handleStopScanning}
                         variant="destructive"
-                        className="flex-1"
                         disabled={isProcessing}
                       >
                         Stop Scanning

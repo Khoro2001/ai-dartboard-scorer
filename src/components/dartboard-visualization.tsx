@@ -45,23 +45,88 @@ export function DartboardVisualization({ detections, className }: DartboardVisua
     ctx.lineWidth = 2
     ctx.stroke()
 
-    // Draw scoring rings (simplified)
-    const rings = [
-      { radius: radius * 0.9, color: '#ff4444', label: '25' },
-      { radius: radius * 0.7, color: '#44ff44', label: 'Triple' },
-      { radius: radius * 0.5, color: '#4444ff', label: 'Double' },
-      { radius: radius * 0.3, color: '#ffff44', label: 'Bull' },
-      { radius: radius * 0.1, color: '#ff44ff', label: '50' }
+    // Dartboard segments and numbering
+    const segments = [
+      { number: 20, angle: 0 },
+      { number: 1, angle: 18 },
+      { number: 18, angle: 36 },
+      { number: 4, angle: 54 },
+      { number: 13, angle: 72 },
+      { number: 6, angle: 90 },
+      { number: 10, angle: 108 },
+      { number: 15, angle: 126 },
+      { number: 2, angle: 144 },
+      { number: 17, angle: 162 },
+      { number: 3, angle: 180 },
+      { number: 19, angle: 198 },
+      { number: 7, angle: 216 },
+      { number: 16, angle: 234 },
+      { number: 8, angle: 252 },
+      { number: 11, angle: 270 },
+      { number: 14, angle: 288 },
+      { number: 9, angle: 306 },
+      { number: 12, angle: 324 },
+      { number: 5, angle: 342 }
     ]
 
-    rings.forEach(ring => {
-      ctx.beginPath()
-      ctx.arc(centerX, centerY, ring.radius, 0, 2 * Math.PI)
-      ctx.fillStyle = ring.color + '40'
-      ctx.fill()
-      ctx.strokeStyle = ring.color
-      ctx.lineWidth = 1
-      ctx.stroke()
+    // Draw scoring rings with segments
+    const ringRadii = [
+      radius * 0.025,  // Bulls eye
+      radius * 0.085,  // Outer bull
+      radius * 0.25,   // Triple ring inner
+      radius * 0.35,   // Triple ring outer
+      radius * 0.65,   // Double ring inner
+      radius * 0.75,   // Double ring outer
+      radius * 0.92    // Outer edge
+    ]
+
+    // Colors for different ring types
+    const ringColors = [
+      '#ff0000', // Bull's eye (red)
+      '#00ff00', // Outer bull (green)
+      '#ffff00', // Triple (yellow)
+      '#2d2d2d', // Single
+      '#ffffff', // Double (white)
+      '#2d2d2d', // Single
+      '#2d2d2d'  // Outer
+    ]
+
+    // Draw each ring with segments
+    for (let ring = 0; ring < ringRadii.length - 1; ring++) {
+      const innerRadius = ringRadii[ring]
+      const outerRadius = ringRadii[ring + 1]
+
+      segments.forEach((segment, index) => {
+        const startAngle = ((segment.angle - 9) * Math.PI) / 180
+        const endAngle = ((segment.angle + 9) * Math.PI) / 180
+
+        ctx.beginPath()
+        ctx.arc(centerX, centerY, outerRadius, startAngle, endAngle)
+        ctx.arc(centerX, centerY, innerRadius, endAngle, startAngle, true)
+        ctx.closePath()
+
+        // Alternate black/red for single scores
+        const isRed = index % 2 === 0
+        ctx.fillStyle = ring === 2 || ring === 4 ? ringColors[ring] :
+                       (ring === 5 && isRed) ? '#ff0000' :
+                       (ring === 5 && !isRed) ? '#ffffff' : ringColors[ring]
+        ctx.fill()
+        ctx.strokeStyle = '#000'
+        ctx.lineWidth = 1
+        ctx.stroke()
+      })
+    }
+
+    // Draw numbers around the board
+    ctx.fillStyle = '#fff'
+    ctx.font = 'bold 16px Arial'
+    ctx.textAlign = 'center'
+    segments.forEach(segment => {
+      const angle = (segment.angle * Math.PI) / 180
+      const textRadius = radius * 0.97
+      const x = centerX + Math.cos(angle - Math.PI/2) * textRadius
+      const y = centerY + Math.sin(angle - Math.PI/2) * textRadius
+      ctx.fillText(segment.number.toString(), x, y + 5)
     })
 
     // Draw dart positions
@@ -92,7 +157,7 @@ export function DartboardVisualization({ detections, className }: DartboardVisua
 
       ctx.fillStyle = '#333'
       ctx.fillRect(confidenceX, confidenceY, confidenceWidth, confidenceHeight)
-      
+
       ctx.fillStyle = detection.confidence > 0.8 ? '#4ade80' : detection.confidence > 0.6 ? '#fbbf24' : '#ef4444'
       ctx.fillRect(confidenceX, confidenceY, confidenceWidth * detection.confidence, confidenceHeight)
     })
@@ -101,17 +166,17 @@ export function DartboardVisualization({ detections, className }: DartboardVisua
     ctx.strokeStyle = '#666'
     ctx.lineWidth = 1
     ctx.setLineDash([5, 5])
-    
+
     ctx.beginPath()
     ctx.moveTo(centerX - 20, centerY)
     ctx.lineTo(centerX + 20, centerY)
     ctx.stroke()
-    
+
     ctx.beginPath()
     ctx.moveTo(centerX, centerY - 20)
     ctx.lineTo(centerX, centerY + 20)
     ctx.stroke()
-    
+
     ctx.setLineDash([])
   }
 

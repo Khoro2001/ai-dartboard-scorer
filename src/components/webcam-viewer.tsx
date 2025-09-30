@@ -10,10 +10,11 @@ import { Camera, CameraOff, CameraIcon } from 'lucide-react'
 interface WebcamViewerProps {
   onCapture?: (imageData: string) => void
   onServiceReady?: (service: WebcamService & { startAutoCapture: (intervalMs: number) => void; stopAutoCapture: () => void }) => void
+  onWebcamStatusChange?: (isActive: boolean) => void
   className?: string
 }
 
-export function WebcamViewer({ onCapture, onServiceReady, className }: WebcamViewerProps) {
+export function WebcamViewer({ onCapture, onServiceReady, onWebcamStatusChange, className }: WebcamViewerProps) {
   const [isStreaming, setIsStreaming] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -76,7 +77,7 @@ export function WebcamViewer({ onCapture, onServiceReady, className }: WebcamVie
 
   const handleStartCamera = async () => {
     if (!webcamService.current) return
-    
+
     try {
       setError(null)
       const stream = await webcamService.current.startCamera()
@@ -84,6 +85,7 @@ export function WebcamViewer({ onCapture, onServiceReady, className }: WebcamVie
         // Set the stream directly to our video element
         videoRef.current.srcObject = stream
         setIsStreaming(true)
+        onWebcamStatusChange?.(true)
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to start camera')
@@ -95,6 +97,7 @@ export function WebcamViewer({ onCapture, onServiceReady, className }: WebcamVie
       webcamService.current.stopCamera()
     }
     setIsStreaming(false)
+    onWebcamStatusChange?.(false)
     if (videoRef.current) {
       videoRef.current.srcObject = null
     }

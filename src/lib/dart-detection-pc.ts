@@ -20,11 +20,15 @@ export interface DetectionResult {
 }
 
 export class DartDetectionServicePC {
-  private webcamService: WebcamService
+  private webcamService: WebcamService | null = null
   private isInitialized = false
 
-  constructor(webcamService: WebcamService) {
-    this.webcamService = webcamService
+  constructor(webcamService?: WebcamService) {
+    this.webcamService = webcamService || null
+  }
+
+  setWebcamService(service: WebcamService) {
+    this.webcamService = service
   }
 
   async initialize(): Promise<boolean> {
@@ -144,6 +148,10 @@ export class DartDetectionServicePC {
 
   // Method to process webcam frame directly
   async processWebcamFrame(): Promise<DetectionResult> {
+    if (!this.webcamService) {
+      throw new Error('Webcam service not set')
+    }
+
     const canvas = this.webcamService.captureFrame()
     if (!canvas) {
       throw new Error('Failed to capture frame from webcam')

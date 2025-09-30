@@ -4,12 +4,38 @@ import { db } from '@/lib/db'
 export async function PUT(request: NextRequest, { params }: { params: { id: string } }) {
   try {
     const gameId = params.id
-    const { action } = await request.json()
-    
+    const body = await request.json()
+    const { action, status, endedAt } = body
+
     if (!gameId) {
       return NextResponse.json({ error: 'Game ID is required' }, { status: 400 })
     }
-    
+
+    // Handle direct status update for stopping game
+    if (status === 'stopped') {
+      const updatedGame = await db.game.update({
+        where: { id: gameId },
+        data: {
+          status: 'stopped',
+          endedAt: endedAt || new Date(),
+          isPaused: false
+        },
+        include: {
+          players: {
+            include: {
+              player: true
+            }
+          },
+          throws: {
+            include: {
+              player: true
+            }
+          }
+        }
+      })
+      return NextResponse.json(updatedGame)
+    }
+
     if (!action || !['pause', 'resume', 'next-turn'].includes(action)) {
       return NextResponse.json({ error: 'Valid action is required (pause, resume, next-turn)' }, { status: 400 })
     }

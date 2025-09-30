@@ -61,10 +61,13 @@ interface Game {
   status: string
   startedAt: string
   endedAt?: string
+  isPaused?: boolean
+  currentPlayerId?: string
   players: Array<{
     player: Player
     finalScore: number
     position?: number
+    isActive: boolean
   }>
   throws: Array<{
     id: string
@@ -96,6 +99,8 @@ export default function DartScoringSystem() {
   const [detectionResults, setDetectionResults] = useState<DartDetection[]>([])
   const [activeTab, setActiveTab] = useState<'scanner' | 'players' | 'games' | 'settings'>('scanner')
   const [isDartboardDetected, setIsDartboardDetected] = useState(false)
+  const [isWebcamReady, setIsWebcamReady] = useState(false)
+  const [isLiveFeedActive, setIsLiveFeedActive] = useState(false)
   
   const { toast } = useToast()
 
@@ -167,6 +172,16 @@ export default function DartScoringSystem() {
       toast({
         title: "⚠️ No Players Selected",
         description: "Please select at least one player to start a game.",
+        variant: "destructive",
+        className: "bg-gradient-to-r from-orange-600 to-red-600 text-white border-0",
+      })
+      return
+    }
+
+    if (!isWebcamReady) {
+      toast({
+        title: "⚠️ Camera Not Ready",
+        description: "Please ensure the live feed is working before starting a game.",
         variant: "destructive",
         className: "bg-gradient-to-r from-orange-600 to-red-600 text-white border-0",
       })
@@ -537,8 +552,9 @@ export default function DartScoringSystem() {
             <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
               {/* Scanner Section */}
               <div className="xl:col-span-2">
-                <DartScannerPC 
+                <DartScannerPC
                   onDetection={handleDetection}
+                  onWebcamStatusChange={setIsWebcamReady}
                   className="w-full"
                 />
               </div>
@@ -731,20 +747,20 @@ export default function DartScoringSystem() {
             </div>
 
             {/* Player Statistics */}
-            <PlayerStatistics 
+            <PlayerStatistics
               players={filteredPlayers.map(player => ({
                 id: player.id,
                 name: player.name,
                 avatar: player.avatar,
                 totalGames: player._count?.games || 0,
                 totalThrows: player._count?.throws || 0,
-                averageScore: Math.random() * 50 + 30, // Mock data
-                highestScore: Math.floor(Math.random() * 100) + 50, // Mock data
-                accuracy: Math.random() * 40 + 60, // Mock data
-                winRate: Math.random() * 60 + 20, // Mock data
-                recentPerformance: Array.from({length: 5}, () => Math.random() * 40 + 60), // Mock data
-                favoriteSegment: ['20', '19', '18', 'Bull', 'Triple'][Math.floor(Math.random() * 5)], // Mock data
-                lastPlayed: new Date(Date.now() - Math.random() * 7 * 24 * 60 * 60 * 1000).toLocaleDateString()
+                averageScore: 0, // Initialize to zero until actual throws are recorded
+                highestScore: 0, // Initialize to zero until actual throws are recorded
+                accuracy: 0, // Initialize to zero until actual throws are recorded
+                winRate: 0, // Initialize to zero until actual games are completed
+                recentPerformance: [0, 0, 0, 0, 0], // Initialize to zeros
+                favoriteSegment: '20', // Default segment
+                lastPlayed: 'Never' // Default until first game
               }))}
               onDeletePlayer={deletePlayer}
             />
