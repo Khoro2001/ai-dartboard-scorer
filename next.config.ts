@@ -2,23 +2,11 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   /* config options here */
-  typescript: {
-    ignoreBuildErrors: true,
-  },
-  // Disable Next.js hot reload, handled by nodemon for recompilation
-  reactStrictMode: false,
-  webpack: (config, { dev }) => {
-    if (dev) {
-      // Disable webpack's hot module replacement
-      config.watchOptions = {
-        ignored: ['**/*'], // Ignore all file changes
-      };
-    }
-    return config;
-  },
+  reactStrictMode: true,
   eslint: {
-    // Ignore ESLint errors during build
-    ignoreDuringBuilds: true,
+    // Warning: This allows production builds to successfully complete even if
+    // your project has ESLint errors.
+    ignoreDuringBuilds: false,
   },
 };
 

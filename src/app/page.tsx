@@ -346,20 +346,27 @@ export default function DartScoringSystem() {
   }
 
   const handleDetection = (detections: DartDetection[]) => {
+    console.log('DEBUG: handleDetection called with detections:', detections)
     setDetectionResults(detections)
-    
+
     // Simulate dartboard detection based on detection results
     const boardDetected = detections.length > 0
+    console.log('DEBUG: boardDetected:', boardDetected)
     setIsDartboardDetected(boardDetected)
-    
+
     if (detections.length > 0 && currentGame) {
+      console.log('DEBUG: Saving detections to database for game:', currentGame.id)
       // Save detections to database
       detections.forEach(async (detection) => {
         const currentPlayer = currentGame.players.find(gp => gp.isActive)?.player
-        if (!currentPlayer) return
-        
+        if (!currentPlayer) {
+          console.log('DEBUG: No current player found')
+          return
+        }
+
+        console.log('DEBUG: Saving throw for player:', currentPlayer.name, 'detection:', detection)
         try {
-          await fetch('/api/throws', {
+          const response = await fetch('/api/throws', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -372,6 +379,7 @@ export default function DartScoringSystem() {
               segment: detection.className
             })
           })
+          console.log('DEBUG: Throw save response:', response.status)
         } catch (error) {
           console.error('Error saving throw:', error)
         }
@@ -379,11 +387,14 @@ export default function DartScoringSystem() {
 
       // Show toast notification
       const totalScore = detections.reduce((sum, dart) => sum + dart.score, 0)
+      console.log('DEBUG: Total score:', totalScore)
       toast({
         title: "🎯 Darts Detected!",
         description: `${detections.length} darts detected. Total score: ${totalScore}`,
         className: "bg-gradient-to-r from-green-600 to-emerald-600 text-white border-0",
       })
+    } else {
+      console.log('DEBUG: No detections or no current game')
     }
   }
 

@@ -48,12 +48,16 @@ export class DartDetectionServicePC {
       throw new Error('Detection service not initialized')
     }
 
+    if (!imageElement) {
+      throw new Error('Image element is required')
+    }
+
     const startTime = performance.now()
-    
+
     // Create canvas for processing
     const canvas = document.createElement('canvas')
     const ctx = canvas.getContext('2d')
-    
+
     if (!ctx) {
       throw new Error('Failed to get canvas context')
     }
@@ -187,6 +191,6 @@ export class DartDetectionServicePC {
 }
 
 // Factory function
-export function createDartDetectionServicePC(webcamService: WebcamService): DartDetectionServicePC {
+export function createDartDetectionServicePC(webcamService?: WebcamService): DartDetectionServicePC {
   return new DartDetectionServicePC(webcamService)
 }

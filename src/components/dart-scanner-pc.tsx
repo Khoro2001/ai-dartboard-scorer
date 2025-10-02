@@ -33,7 +33,7 @@ export function DartScannerPC({ onDetection, onWebcamStatusChange, className }: 
 
   useEffect(() => {
     // Initialize detection service
-    detectionServiceRef.current = createDartDetectionServicePC(null) // Will be updated when webcam service is ready
+    detectionServiceRef.current = createDartDetectionServicePC() // Will be updated when webcam service is ready
 
     // Initialize detection service
     detectionServiceRef.current.initialize().then((success: boolean) => {
@@ -63,45 +63,54 @@ export function DartScannerPC({ onDetection, onWebcamStatusChange, className }: 
   }
 
   const handleCapture = async (imageData: string) => {
+    console.log('DEBUG: handleCapture called, isProcessing:', isProcessing)
     if (!detectionServiceRef.current || isProcessing) return
 
     setIsProcessing(true)
     setError(null)
 
     try {
+      console.log('DEBUG: Creating image from data')
       // Create image element from captured data
       const img = new Image()
       img.onload = async () => {
         try {
+          console.log('DEBUG: Image loaded, using config:', config)
           // Use dynamic import based on lightweight config
-          const detectModule = config.smallModel 
+          const detectModule = config.smallModel
             ? await import('@/lib/detect-small')
             : await import('@/lib/detect-full')
-          
+
+          console.log('DEBUG: Calling detectFromCanvas')
           const result = await detectModule.detectFromCanvas(canvasRef.current || img)
-          
+          console.log('DEBUG: Detection result:', result)
+
           // Convert result to expected format
           const convertedDetections: DartDetection[] = result.darts || []
-          
+          console.log('DEBUG: Converted detections:', convertedDetections)
+
           setDetections(convertedDetections)
           setLastScanTime(Date.now())
           onDetection?.(convertedDetections)
 
           // Save capture image locally
           try {
-            await fetch('/api/captures', {
+            console.log('DEBUG: Saving capture to API')
+            const response = await fetch('/api/captures', {
               method: 'POST',
               headers: {
                 'Content-Type': 'application/json',
               },
               body: JSON.stringify({ imageData }),
             })
+            console.log('DEBUG: Capture save response:', response.status)
           } catch (error) {
             console.error('Failed to save capture:', error)
           }
 
           // Draw detections on canvas if available
           if (canvasRef.current) {
+            console.log('DEBUG: Drawing detections on canvas')
             const canvas = canvasRef.current
             const ctx = canvas.getContext('2d')
             if (ctx) {
@@ -111,7 +120,7 @@ export function DartScannerPC({ onDetection, onWebcamStatusChange, className }: 
               canvas.height = img.height * scale
               ctx.scale(scale, scale)
               ctx.drawImage(img, 0, 0)
-              
+
               // Draw detection results
               if (convertedDetections.length > 0) {
                 ctx.strokeStyle = '#00ff00'
@@ -126,17 +135,20 @@ export function DartScannerPC({ onDetection, onWebcamStatusChange, className }: 
             }
           }
         } catch (err) {
+          console.error('DEBUG: Detection error:', err)
           setError(err instanceof Error ? err.message : 'Detection failed')
         } finally {
           setIsProcessing(false)
         }
       }
       img.onerror = () => {
+        console.error('DEBUG: Failed to load captured image')
         setError('Failed to load captured image')
         setIsProcessing(false)
       }
       img.src = imageData
     } catch (err) {
+      console.error('DEBUG: Processing error:', err)
       setError(err instanceof Error ? err.message : 'Processing failed')
       setIsProcessing(false)
     }

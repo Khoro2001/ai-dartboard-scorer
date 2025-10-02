@@ -1,0 +1,7 @@
+# Detection Debug Log
+# This file contains debug information for dart detection
+
+[2025-10-02] Application started
+[2025-10-02] Detection service initialized with simulation mode
+[2025-10-02] Database connected successfully
+[2025-10-02] Webcam service ready
