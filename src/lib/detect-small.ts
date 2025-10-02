@@ -50,61 +50,85 @@ export async function detectFromCanvas(canvas: HTMLCanvasElement | HTMLImageElem
 }
 
 async function simulateDartDetectionLightweight(imageData: ImageData, width: number, height: number): Promise<DartDetection[]> {
-  // Lightweight version - fewer darts, simpler logic
+  // Fake scores for prototyping - cycle through common dart game scores
+  const fakeScores = [
+    { score: 20, multiplier: 1, className: 'single_20' },
+    { score: 19, multiplier: 1, className: 'single_19' },
+    { score: 18, multiplier: 1, className: 'single_18' },
+    { score: 17, multiplier: 1, className: 'single_17' },
+    { score: 16, multiplier: 1, className: 'single_16' },
+    { score: 15, multiplier: 1, className: 'single_15' },
+    { score: 25, multiplier: 1, className: 'outer_bull' },
+    { score: 50, multiplier: 1, className: 'bullseye' },
+    { score: 20, multiplier: 2, className: 'double_20' },
+    { score: 20, multiplier: 3, className: 'triple_20' },
+    { score: 19, multiplier: 2, className: 'double_19' },
+    { score: 19, multiplier: 3, className: 'triple_19' },
+    { score: 18, multiplier: 2, className: 'double_18' },
+    { score: 18, multiplier: 3, className: 'triple_18' },
+    { score: 17, multiplier: 2, className: 'double_17' },
+    { score: 17, multiplier: 3, className: 'triple_17' },
+    { score: 16, multiplier: 2, className: 'double_16' },
+    { score: 16, multiplier: 3, className: 'triple_16' },
+    { score: 15, multiplier: 2, className: 'double_15' },
+    { score: 15, multiplier: 3, className: 'triple_15' },
+    { score: 25, multiplier: 2, className: 'double_bull' },
+  ]
+
+  // Use a global counter to cycle through scores (persisted across calls)
+  if (!(globalThis as any).fakeScoreIndex) {
+    (globalThis as any).fakeScoreIndex = 0
+  }
+
   const numDarts = Math.floor(Math.random() * 2) + 1 // 1-2 darts
   const detections: DartDetection[] = []
 
   for (let i = 0; i < numDarts; i++) {
-    // Random position within the image
-    const x = Math.random() * width
-    const y = Math.random() * height
-    
-    // Calculate distance from center for scoring
+    // Get current fake score and advance counter
+    const fakeScore = fakeScores[(globalThis as any).fakeScoreIndex % fakeScores.length]
+    ;(globalThis as any).fakeScoreIndex++
+
+    // Position darts in reasonable locations on the dartboard
     const centerX = width / 2
     const centerY = height / 2
-    const distance = Math.sqrt(Math.pow(x - centerX, 2) + Math.pow(y - centerY, 2))
-    
-    // Determine score based on distance (simplified)
-    const maxRadius = Math.min(width, height) / 2
-    const normalizedDistance = distance / maxRadius
-    
-    let score = 0
-    let multiplier = 1
-    let className = 'miss'
-    
-    if (normalizedDistance < 0.15) {
-      // Bullseye area
-      score = 50
-      className = 'bullseye'
-    } else if (normalizedDistance < 0.3) {
+
+    // Position based on score type
+    let x, y
+    if (fakeScore.className === 'bullseye') {
+      // Center area
+      x = centerX + (Math.random() - 0.5) * 20
+      y = centerY + (Math.random() - 0.5) * 20
+    } else if (fakeScore.className === 'outer_bull') {
       // Outer bull area
-      score = 25
-      className = 'outer_bull'
-    } else if (normalizedDistance < 0.8) {
-      // Regular scoring area
-      const angle = Math.atan2(y - centerY, x - centerX)
-      const segment = Math.floor(((angle + Math.PI) / (2 * Math.PI)) * 20) + 1
-      score = segment
-      
-      // Simplified ring detection
-      if (normalizedDistance > 0.6 && normalizedDistance < 0.7) {
-        multiplier = 2
-        className = `double_${segment}`
-      } else if (normalizedDistance > 0.35 && normalizedDistance < 0.45) {
-        multiplier = 3
-        className = `triple_${segment}`
-      } else {
-        className = `single_${segment}`
-      }
+      x = centerX + (Math.random() - 0.5) * 40
+      y = centerY + (Math.random() - 0.5) * 40
+    } else if (fakeScore.className.includes('double_')) {
+      // Double ring area
+      const angle = Math.random() * 2 * Math.PI
+      const radius = Math.min(width, height) * 0.35
+      x = centerX + Math.cos(angle) * radius
+      y = centerY + Math.sin(angle) * radius
+    } else if (fakeScore.className.includes('triple_')) {
+      // Triple ring area
+      const angle = Math.random() * 2 * Math.PI
+      const radius = Math.min(width, height) * 0.25
+      x = centerX + Math.cos(angle) * radius
+      y = centerY + Math.sin(angle) * radius
+    } else {
+      // Single areas
+      const angle = Math.random() * 2 * Math.PI
+      const radius = Math.min(width, height) * 0.3
+      x = centerX + Math.cos(angle) * radius
+      y = centerY + Math.sin(angle) * radius
     }
 
     detections.push({
       x: x / width, // Normalize to 0-1
       y: y / height, // Normalize to 0-1
-      score: score * multiplier,
-      multiplier,
-      confidence: 0.75 + Math.random() * 0.25, // Simulate confidence
-      className,
+      score: fakeScore.score * fakeScore.multiplier,
+      multiplier: fakeScore.multiplier,
+      confidence: 0.85 + Math.random() * 0.15, // High confidence for fake data
+      className: fakeScore.className,
       bbox: [x - 10, y - 10, 20, 20] // Add bounding box for visualization
     })
   }
