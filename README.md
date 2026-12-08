@@ -1,213 +1,85 @@
-# AI Dart Scoring System
+# DartVision: AI dart scoring from a webcam
 
-An intelligent dart scoring system based on Next.js and TypeScript, using computer vision and AI technology to achieve real-time dart detection and scoring.
+**Point a USB webcam on a tripod at a steel-tip dartboard and DartVision scores every dart by itself: 501, 301 or Cricket, for up to six players, with checkout suggestions, bust rules and a history of every game.**
 
-## Features
+It runs entirely in the browser. Nothing is installed and no video leaves the computer.
 
-### 🎯 Core Features
-- **Real-time Dart Detection**: Uses YOLOv8 model for dart position detection
-- **Intelligent Scoring**: Automatically calculates dart scores, supports multiple game modes
-- **PC Camera Integration**: Supports real-time capture from PC cameras
-- **Game Modes**: Supports 501, 301, and Cricket game modes
+🔗 **Live app:** https://khoro2001.github.io/ai-dartboard-scorer/
 
-### ⚡ Lightweight Mode
-- **Auto-detection**: Automatically enables lightweight mode in Raspberry Pi browsers
-- **Performance Optimization**: Reduces detection frequency and UI complexity, suitable for low-power devices
-- **Manual Toggle**: Can manually switch between lightweight/full power mode in page header and settings page
-- **Smart Adaptation**: Automatically adjusts detection parameters and rendering quality based on device performance
+Open it on a laptop with a webcam to score a real board, or pick **Simulated board** to try it without one.
 
-### 🎨 User Interface
-- **Modern Design**: Dark theme, gradient backgrounds, professional appearance
-- **Responsive Layout**: Adapts to desktop, tablet, and mobile devices
-- **Real-time Feedback**: Instant display of detection results and scores
-- **Visual Dartboard**: Interactive dartboard drawn with Canvas
+![Scoring a real board from a webcam](images/webcam-scoring.png)
 
-### 📊 Data Management
-- **Player Management**: Add, search, and manage players
-- **Game History**: Record and view historical game data
-- **Statistical Analysis**: Player performance statistics and analysis
-- **Real-time Leaderboard**: Real-time ranking display during games
+---
 
-## Technology Stack
+## How it scores a dart
 
-### Frontend
-- **Framework**: Next.js 15 + TypeScript
-- **UI Components**: shadcn/ui + Tailwind CSS
-- **State Management**: React Hooks
-- **Icons**: Lucide React
+| Step | What happens |
+|---|---|
+| 1. Calibrate once | You tap four points on the camera picture: the outer edge of the double ring at the 20, 6, 3 and 11. From these the app works out a perspective transform (homography) between the camera image and a flat, regulation-size board, then draws the board's wires over the video so you can check it lines up. The calibration is saved per camera. |
+| 2. Watch for a throw | About ten times a second the frame is shrunk, turned to greyscale and smoothed. When the picture changes and then holds still for half a second, a dart has landed. |
+| 3. Find the new dart | The settled frame is compared with the frame from before the throw. Strong changes start a region and weaker ones extend it, so the thin barrel stays attached to the flight. The largest region is the new dart; anything larger than a dart (a hand, a person walking past) is ignored until it moves away. |
+| 4. Find the tip | With the camera in front of the board the flight sits above the barrel, so the tip is the lowest part of the region. |
+| 5. Score it | The tip goes through the homography to millimetres on the board, and the score comes from the regulation geometry: bull 6.35 mm, outer bull 15.9 mm, treble 99 to 107 mm, double 162 to 170 mm, and 20 sectors of 18°. |
 
+Then you pull your darts and press **Next player** (or Space), and the app takes a fresh picture of the empty board.
 
-### Backend
-- **API**: Next.js API Routes
-- **Database**: Prisma + SQLite
-- **Real-time Communication**: Socket.io
+If a dart is misread, tap it to correct it, or enter darts by hand with the keypad.
 
-### AI/Computer Vision
-- **Detection Model**: YOLOv8 (Simulated implementation)
-- **Image Processing**: Canvas API
-- **Camera Service**: WebRTC API
+## Games and rules
 
-## Quick Start
+- **501 and 301:** double-out (optional), busts below zero, on 1, or on a finish that is not a double, with the score reset to where the turn began. Checkout routes are suggested from 170 down to 2, using the darts left in the turn.
+- **Cricket:** 15 to 20 and the bull, three marks to close, points on numbers you have closed and your opponents have not, and a win once everything is closed with the most points.
+- **History:** each finished game is saved in the browser with each player's 3-dart average, best turn and darts thrown, plus totals per player.
 
-### Environment Requirements
-- Node.js 18+
-- Modern browser (Chrome, Firefox, Edge)
-- Camera permissions
+## Setting up the camera
 
-### Installation and Running
+The detector is tuned for a webcam on a tripod 1 to 1.5 m in front of the board, at or slightly above the bull, with the whole board in the picture and steady lighting. When the app lists your cameras it picks the USB webcam over a laptop's built-in one.
 
-1. **Clone the project**
-```bash
-git clone <repository-url>
-cd ai-dart-scoring-system
-```
+## The dataset
 
-2. **Install dependencies**
-```bash
-npm install
-```
+`dataset/` holds the labelled photos from the first version of this project: 507 images of the board (450 train, 40 validation) annotated in YOLO format with 57 classes, one for each scoring region (for example `triple_20`, `double_16`, `bullseye`, `miss`). It is exported from Roboflow (CC BY 4.0) and kept here for training an object-detection model. The live app scores with calibration and frame comparison instead, because that needs no training and works on any regulation board.
 
-3. **Set up database**
-```bash
-npm run db:push
-```
+## Tests
 
-4. **Start development server**
-```bash
-npm run dev
-```
+14 automated tests run on every push (GitHub Actions):
+- every sector, ring and wire edge of the board geometry
+- the calibration maths
+- 501/301 busts, double-out, undo and checkouts, and Cricket marks and points
+- the detector, on synthetic frames: a new dart, a second dart with the first still in the board, a hand in front of the board, and a board that settles unchanged
 
-5. **Access the application**
-Open browser and visit `http://localhost:3000`
+The full pipeline was also checked in a browser with a webcam stream made from a photo in the dataset: after calibration, a dart added to the picture was scored as T20.
 
-## Usage Guide
+## Tech stack
 
-### 1. Add Players
-1. Click the "Players" tab
-2. Click the "Add Player" button
-3. Enter player name and create
+| Area | Tools |
+|---|---|
+| Interface | React 18, Vite, plain CSS |
+| Camera | WebRTC `getUserMedia`, camera selection with `enumerateDevices` |
+| Computer vision | Written from scratch in JavaScript: greyscale and blur, frame differencing with motion settling, two-threshold region growing, connected components, 4-point homography |
+| Game logic | Pure functions (every action returns a new game state), which makes undo and corrections simple |
+| Tests and CI | Vitest, GitHub Actions |
+| Hosting | GitHub Pages |
 
-### 2. Start a Game
-1. Click the "Start New Game" button
-2. Select game mode (501/301/Cricket)
-3. Select participating players
-4. Click "Start Game"
-
-### 3. Use Dart Scanner
-1. In the "Dart Scanner" tab
-2. Click "Start Scanning" to enable camera
-3. Adjust camera angle to aim at dartboard
-4. Click "Capture Frame" for detection
-5. View detection results and scores
-
-### 4. View Statistics
-- View detailed player statistics in the "Players" tab
-- View historical game records in the "Games" tab
-
-## Project Structure
+## Folder structure
 
 ```
-src/
-├── app/                    # Next.js App Router
-│   ├── api/               # API routes
-│   ├── globals.css        # Global styles
-│   ├── layout.tsx         # Root layout
-│   └── page.tsx           # Main page
-├── components/            # React components
-│   ├── ui/               # shadcn/ui components
-│   ├── dart-scanner-pc.tsx
-│   ├── dartboard-visualization.tsx
-│   ├── real-time-score-display.tsx
-│   ├── player-statistics.tsx
-│   └── webcam-viewer.tsx
-├── lib/                  # Core libraries
-│   ├── db.ts             # Database connection
-│   ├── webcam-service.ts  # Camera service
-│   ├── dart-detection-pc.ts
-│   ├── game-engine.ts
-│   └── types.ts
-└── hooks/                # React Hooks
+ai-dartboard-scorer/
+├── src/
+│   ├── lib/
+│   │   ├── board.js        # board geometry, scoring, wire overlay
+│   │   ├── homography.js   # calibration maths
+│   │   ├── detector.js     # dart detection from camera frames
+│   │   ├── games.js        # 501, 301, Cricket, checkouts, undo
+│   │   └── simulator.js    # drawn board used as a pretend camera
+│   ├── components/
+│   │   ├── CameraView.jsx  # camera, calibration, detection loop
+│   │   └── Keypad.jsx      # manual entry and corrections
+│   ├── App.jsx             # setup, scoreboard and history screens
+│   └── styles.css
+├── tests/                  # board, game and detector tests
+├── dataset/                # 507 labelled board photos (YOLO format)
+├── docs/                   # built app served by GitHub Pages
+├── images/                 # screenshots for this README
+└── .github/workflows/ci.yml
 ```
-
-## Game Mode Instructions
-
-### 501 Game
-- Each player starts with 501 points
-- Throw darts to reduce score
-- First player to reach exactly 0 points wins
-- If score goes below 0 or to 1, it's a "bust" and the round scores are void
-
-### 301 Game
-- Rules same as 501, but starting score is 301 points
-- Suitable for quick games
-
-### Cricket Game
-- Goal is to hit numbers 15-20 and bullseye (25)
-- Each number needs to be hit 3 times to "close"
-- First player to close all numbers with score not less than opponent wins
-
-## Development Notes
-
-### Code Standards
-- Use ESLint for code checking
-- Follow TypeScript strict type checking
-- Use Prettier for code formatting
-
-### Database Operations
-```bash
-# Push schema changes
-npm run db:push
-
-# Generate Prisma client
-npm run db:generate
-
-# Reset database
-npm run db:reset
-```
-
-### Code Checking
-```bash
-# Run ESLint
-npm run lint
-
-# Build project
-npm run build
-```
-
-## Troubleshooting
-
-### Common Issues
-
-1. **Camera cannot be accessed**
-   - Ensure browser has camera permissions
-   - Check if using HTTPS connection (except localhost)
-   - Try using another browser
-
-2. **Dart detection inaccurate**
-   - Ensure sufficient lighting
-   - Adjust camera angle and distance
-   - Ensure dartboard is fully visible in frame
-
-3. **Database errors**
-   - Check SQLite file permissions
-   - Re-run database migrations
-   - View console error messages
-
-### Performance Optimization
-- Use modern browsers for best performance
-- Close unnecessary browser tabs
-- Ensure sufficient system memory
-
-## Contribution Guide
-
-1. Fork the project
-2. Create a feature branch
-3. Submit changes
-4. Create a Pull Request
-
-## License
-
-MIT License
-
-## Contact
-Team
