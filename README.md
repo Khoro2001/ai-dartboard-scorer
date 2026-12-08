@@ -16,13 +16,23 @@ Open it on a laptop with a webcam to score a real board, or pick **Simulated boa
 
 | Step | What happens |
 |---|---|
-| 1. Calibrate once | You tap four points on the camera picture: the outer edge of the double ring at the 20, 6, 3 and 11. From these the app works out a perspective transform (homography) between the camera image and a flat, regulation-size board, then draws the board's wires over the video so you can check it lines up. The calibration is saved per camera. |
+| 1. Find the board | The app finds the board by itself when the camera starts (or when you press **Find board automatically**); see *Finding the board* below. It then works out a perspective transform (homography) between the camera image and a flat, regulation-size board, and draws the board's wires over the video so you can check them. You can drag the four yellow points to fine-tune, or tap the four points yourself. The calibration is saved per camera. |
 | 2. Watch for a throw | About ten times a second the frame is shrunk, turned to greyscale and smoothed. When the picture changes and then holds still for half a second, a dart has landed. |
 | 3. Find the new dart | The settled frame is compared with the frame from before the throw. Strong changes start a region and weaker ones extend it, so the thin barrel stays attached to the flight. The largest region is the new dart; anything larger than a dart (a hand, a person walking past) is ignored until it moves away. |
 | 4. Find the tip | With the camera in front of the board the flight sits above the barrel, so the tip is the lowest part of the region. |
 | 5. Score it | The tip goes through the homography to millimetres on the board, and the score comes from the regulation geometry: bull 6.35 mm, outer bull 15.9 mm, treble 99 to 107 mm, double 162 to 170 mm, and 20 sectors of 18°. |
 
-Then you pull your darts and press **Next player** (or Space), and the app takes a fresh picture of the empty board.
+### Finding the board
+
+1. Pixels that are strongly red or strongly green are picked out. Red and green are grouped separately, because neighbouring ring segments alternate colours. Only thin, ring-sized pieces are kept, so a red box or a green wall behind the board is ignored.
+2. Along rays from a candidate centre, the app looks for a treble-ring piece and a double-ring piece whose outer edges are 170 / 107 ≈ 1.59 times apart. Every regulation board has that ratio, and background objects almost never do. The centre where the most rays agree wins.
+3. An ellipse is fitted to the outer edge of the double ring, with outliers (darts, flights, glare) trimmed, and the fit is repeated from the new centre.
+4. The board's turn is read from the colour pattern of the double and treble rings: the 20 is red on a standard board.
+5. The app reports how sure it is. When it is unsure, it opens the adjust view and asks you to check the points.
+
+Tested on 12 photos from the dataset: the board is found correctly in 11, including photos with red objects behind the board and darts in it, and the twelfth (a dim board) is reported as uncertain.
+
+After calibration, you pull your darts and press **Next player** (or Space), and the app takes a fresh picture of the empty board.
 
 If a dart is misread, tap it to correct it, or enter darts by hand with the keypad.
 
@@ -42,9 +52,10 @@ The detector is tuned for a webcam on a tripod 1 to 1.5 m in front of the board,
 
 ## Tests
 
-14 automated tests run on every push (GitHub Actions):
+18 automated tests run on every push (GitHub Actions):
 - every sector, ring and wire edge of the board geometry
 - the calibration maths
+- board finding on 12 real photos from the dataset, against hand-measured positions
 - 501/301 busts, double-out, undo and checkouts, and Cricket marks and points
 - the detector, on synthetic frames: a new dart, a second dart with the first still in the board, a hand in front of the board, and a board that settles unchanged
 
@@ -68,6 +79,7 @@ ai-dartboard-scorer/
 ├── src/
 │   ├── lib/
 │   │   ├── board.js        # board geometry, scoring, wire overlay
+│   │   ├── autodetect.js   # finds the board in a frame
 │   │   ├── homography.js   # calibration maths
 │   │   ├── detector.js     # dart detection from camera frames
 │   │   ├── games.js        # 501, 301, Cricket, checkouts, undo
